@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Elemental Warrior</title>
+<style>
+    body {
+        background: linear-gradient(to bottom, #1e3c72, #2a5298);
+        font-family: 'Arial', sans-serif;
+        color: #fff;
+        text-align: center;
+        margin: 0;
+        padding: 0;
+    }
+
+    .container {
+        max-width: 700px;
+        margin: 50px auto;
+        background-color: rgba(0,0,0,0.8);
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 20px #000;
+    }
+
+    button {
+        margin: 5px;
+        padding: 10px 20px;
+        font-size: 16px;
+        border-radius: 5px;
+        border: none;
+        cursor: pointer;
+        background-color: #ff9800;
+        color: #fff;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background-color: #ffa733;
+    }
+
+    h1 {
+        margin-bottom: 20px;
+    }
+
+    #stats, #opponent-stats {
+        margin: 10px 0;
+    }
+
+    .health-bar-container {
+        width: 100%;
+        background-color: #555;
+        border-radius: 5px;
+        margin: 5px 0;
+        height: 20px;
+        overflow: hidden;
+    }
+
+    .health-bar {
+        height: 100%;
+        width: 100%;
+        background-color: green;
+        text-align: right;
+        padding-right: 5px;
+        box-sizing: border-box;
+        transition: width 0.5s;
+    }
+
+    #story {
+        margin-bottom: 15px;
+        min-height: 50px;
+    }
+
+    .attack-flash {
+        animation: flash 0.3s;
+    }
+
+    @keyframes flash {
+        0% { background-color: yellow; }
+        50% { background-color: transparent; }
+        100% { background-color: yellow; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Elemental Warrior</h1>
+    <div id="game">
+        <div id="story"></div>
+
+        <div id="element-choice">
+            <p>Choose your element:</p>
+            <button onclick="chooseElement('Water')">Water</button>
+            <button onclick="chooseElement('Fire')">Fire</button>
+            <button onclick="chooseElement('Air')">Air</button>
+            <button onclick="chooseElement('Earth')">Earth</button>
+        </div>
+
+        <div id="training" style="display:none;">
+            <p>Do you want to train or battle?</p>
+            <button onclick="startBattle()">Battle</button>
+            <button onclick="train()">Train</button>
+        </div>
+
+        <div id="battle" style="display:none;">
+            <p id="stats"></p>
+            <div class="health-bar-container">
+                <div id="player-health" class="health-bar"></div>
+            </div>
+
+            <p id="opponent-stats"></p>
+            <div class="health-bar-container">
+                <div id="opponent-health" class="health-bar"></div>
+            </div>
+
+            <p>Choose your move:</p>
+            <button onclick="playerMove('Punch')">Punch</button>
+            <button onclick="playerMove('Kick')">Kick</button>
+            <button onclick="playerMove('Dodge')">Dodge</button>
+            <button onclick="playerMove('Special')">Special</button>
+        </div>
+
+        <div id="buff" style="display:none;">
+            <p>Choose a buff for next level:</p>
+            <button onclick="chooseBuff('HP')">Increase HP</button>
+            <button onclick="chooseBuff('Attack')">Increase Attack</button>
+            <button onclick="chooseBuff('Defense')">Increase Defense</button>
+            <button onclick="chooseBuff('Special')">Increase Special</button>
+        </div>
+
+        <div id="ending" style="display:none; margin-top: 20px;"></div>
+    </div>
+</div>
+
+<script>
+let player = {};
+let opponent = {};
+let level = 1;
+let playerXP = 0;
+
+const elements = ["Water", "Fire", "Air", "Earth"];
+const elementColors = {
+    "Water": "#00f",
+    "Fire": "#f33",
+    "Air": "#ccc",
+    "Earth": "#0f0"
+};
+const story = [
+    "Level 1 - Awakening: You awaken in your village, discovering your elemental powers. A minor elemental creature attacks!",
+    "Level 2 - Forest of Whispers: Traveling through a mysterious forest, a cunning Air elemental blocks your path.",
+    "Level 3 - River of Flames: Crossing a river, a Fire elemental challenges your mastery of your power.",
+    "Level 4 - Mountain Trials: High in the mountains, Earth elementals test your endurance.",
+    "Level 5 - Shadow Ambush: A dark shadow creature attacks unexpectedly. A greater evil is rising.",
+    "Level 6 - Ruins of the Ancients: You enter ancient ruins, facing elemental spirits who test your special powers.",
+    "Level 7 - Storm Peak: An Air elemental master challenges you amidst a raging storm.",
+    "Level 8 - Lava Fields: Fire elementals have taken over volcanic fields. Only by mastering your special power can you survive.",
+    "Level 9 - The Final Shadows: The Elemental Shadows gather to stop you. Every battle now tests your strategy.",
+    "Level 10 - Heart of Darkness: You face the leader of the Elemental Shadows. This battle will determine the fate of the world."
+];
+
+function chooseElement(el) {
+    player = {
+        name: "Player",
+        element: el,
+        hp: 100,
+        maxHp: 100,
+        attack: 20,
+        defense: 10,
+        special: 25
+    };
+    document.getElementById("element-choice").style.display = "none";
+    startLevel();
+}
+
+function startLevel() {
+    document.getElementById("story").innerText = story[level-1];
+    if(level > 1){
+        document.getElementById("training").style.display = "block";
+    } else {
+        createOpponent();
+        document.getElementById("battle").style.display = "block";
+        updateStats();
+    }
+}
+
+function createOpponent() {
+    opponent = {
+        name: "Enemy " + level,
+        element: elements[Math.floor(Math.random() * 4)],
+        hp: 50 + Math.floor(Math.random() * 51),
+        maxHp: 50 + Math.floor(Math.random() * 51),
+        attack: 10 + Math.floor(Math.random() * 11),
+        defense: 5 + Math.floor(Math.random() * 6),
+        special: 20 + Math.floor(Math.random() * 11)
+    };
+    document.getElementById("training").style.display = "none";
+    document.getElementById("battle").style.display = "block";
+    updateStats();
+}
+
+function elementEffectiveness(attacker, defender){
+    if((attacker=="Fire" && defender=="Air") ||
+       (attacker=="Water" && defender=="Fire") ||
+       (attacker=="Air" && defender=="Earth") ||
+       (attacker=="Earth" && defender=="Water")) return 2;
+    if((attacker=="Fire" && defender=="Water") ||
+       (attacker=="Water" && defender=="Earth") ||
+       (attacker=="Air" && defender=="Fire") ||
+       (attacker=="Earth" && defender=="Air")) return 0.5;
+    return 1;
+}
+
+function updateStats(){
+    document.getElementById("stats").innerText = `HP: ${player.hp} | Attack: ${player.attack} | Defense: ${player.defense} | Special: ${player.special}`;
+    document.getElementById("opponent-stats").innerText = `${opponent.name} (${opponent.element}) HP: ${opponent.hp}`;
+    document.getElementById("player-health").style.width = (player.hp/player.maxHp*100) + "%";
+    document.getElementById("opponent-health").style.width = (opponent.hp/opponent.maxHp*100) + "%";
+    document.getElementById("player-health").style.backgroundColor = "green";
+    document.getElementById("opponent-health").style.backgroundColor = "red";
+}
+
+function flashAttack(target, element){
+    let bar = document.getElementById(target);
+    bar.style.backgroundColor = elementColors[element];
+    bar.classList.add("attack-flash");
+    setTimeout(()=>{bar.classList.remove("attack-flash"); bar.style.backgroundColor = (target==="player-health")?"green":"red";},300);
+}
+
+function playerMove(move){
+    let damage = 0;
+    let dodge = false;
+
+    switch(move){
+        case "Punch": damage = player.attack; break;
+        case "Kick": damage = player.attack + 10; if(Math.random() < 0.3) damage = 0; break;
+        case "Dodge": dodge = true; break;
+        case "Special": damage = player.special * elementEffectiveness(player.element, opponent.element); break;
+    }
+
+    if(!dodge){
+        opponent.hp -= Math.max(damage - opponent.defense,0);
+        if(damage>0) flashAttack("opponent-health", player.element);
+    }
+
+    if(opponent.hp <= 0){
+        endBattle(true);
+        return;
+    }
+
+    // Opponent turn
+    let moves = ["Punch","Kick","Dodge","Special"];
+    let opMove = moves[Math.floor(Math.random()*4)];
+    damage = 0; dodge = false;
+
+    switch(opMove){
+        case "Punch": damage = opponent.attack; break;
+        case "Kick": damage = opponent.attack + 10; if(Math.random()<0.3) damage=0; break;
+        case "Dodge": dodge = true; break;
+        case "Special": damage = opponent.special * elementEffectiveness(opponent.element, player.element); break;
+    }
+
+    if(!dodge){
+        player.hp -= Math.max(damage - player.defense,0);
+        if(damage>0) flashAttack("player-health", opponent.element);
+    }
+
+    if(player.hp <= 0){
+        endBattle(false);
+        return;
+    }
+
+    updateStats();
+}
+
+function train(){
+    let xpGained = 10 + Math.floor(Math.random()*11);
+    playerXP += xpGained;
+    alert(`You trained and gained ${xpGained} XP! Total XP: ${playerXP}`);
+    if(playerXP>=50){
+        player.attack += 5;
+        player.defense += 3;
+        player.special += 5;
+        player.hp += 20;
+        player.maxHp += 20;
+        alert("Your training paid off! Stats improved!");
+        playerXP=0;
+    }
+    createOpponent();
+}
+
+function startBattle(){
+    createOpponent();
+}
+
+function endBattle(victory){
+    document.getElementById("battle").style.display = "none";
+    if(victory){
+        alert(`You defeated ${opponent.name}!`);
+        document.getElementById("buff").style.display = "block";
+    } else {
+        document.getElementById("ending").style.display="block";
+        document.getElementById("ending").innerText="You lost! The Elemental Shadows have spread darkness. Game Over.";
+    }
+}
+
+function chooseBuff(buff){
+    switch(buff){
+        case "HP": player.hp += 20; player.maxHp += 20; break;
+        case "Attack": player.attack += 5; break;
+        case "Defense": player.defense += 3; break;
+        case "Special": player.special +=5; break;
+    }
+    document.getElementById("buff").style.display="none";
+    level++;
+    if(level>10){
+        document.getElementById("ending").style.display="block";
+        document.getElementById("ending").innerText="Congratulations! You defeated all Elemental Shadows!";
+    } else {
+        startLevel();
+    }
+}
+</script>
+</body>
+</html>
